@@ -1,0 +1,54 @@
+name: Process Reel
+
+on:
+  repository_dispatch:
+    types: [process_video]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reel-${{ github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  process:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Set up Node.js for yt-dlp JavaScript challenges
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes ffmpeg
+          ffmpeg -version
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Download, convert, and send to Telegram
+        env:
+          VIDEO_URL: ${{ github.event.client_payload.url }}
+          CHAT_ID: ${{ github.event.client_payload.chat_id }}
+          REPLY_TO: ${{ github.event.client_payload.message_id }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          python -m src.main \
+            --url "$VIDEO_URL" \
+            --chat-id "$CHAT_ID" \
+            --reply-to "$REPLY_TO"

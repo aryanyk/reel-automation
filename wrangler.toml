@@ -1,0 +1,6 @@
+name = "reel-automation-webhook"
+main = "cloudflare/worker.js"
+compatibility_date = "2026-12-12"
+
+[vars]
+GITHUB_REPOSITORY = "YOUR_GITHUB_USERNAME/reel-automation"
